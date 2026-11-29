@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/", "destination": "/ordersim-v3.html" }
+    { "source": "/", "destination": "/ordersim-v4.html" }
   ]
 }

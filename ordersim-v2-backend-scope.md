@@ -10,7 +10,7 @@ The backend is a small Node and Express service called ordersim-v2-api that runs
 
 How the game connects
 
-Near the top of the script in ordersim-v3.html there is a line that sets API_BASE to an empty value. While it is empty, the game runs offline and only keeps local best scores. Once the backend is live, that value gets set to the Railway domain with the https prefix and no trailing slash. After that, the landing page shows the top callsigns under each scenario card, and every game over sends the run to the backend.
+Near the top of the script in ordersim-v4.html there is a line that sets API_BASE to an empty value. While it is empty, the game runs offline and only keeps local best scores. Once the backend is live, that value gets set to the Railway domain with the https prefix and no trailing slash. After that, the landing page shows the top callsigns under each scenario card, and every game over sends the run to the backend.
 
 Endpoints
 
@@ -60,7 +60,7 @@ PORT is set by Railway automatically.
 
 Files
 
-ordersim-v3.html is the game frontend, deployed to Vercel from the repo root. vercel.json rewrites the root address to it.
+ordersim-v4.html is the game frontend, deployed to Vercel from the repo root. vercel.json rewrites the root address to it.
 
 backend/server.js is the backend service, deployed to Railway from the backend folder.
 

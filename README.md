@@ -8,6 +8,6 @@ Live at ordersim.vercel.app
 
 This app is checked every morning by Control Troll.
 
-Latest change. Version three adds a tutorial, drive thru and daily shift scenarios, paper rolls, allergy confirms, 86 items, voids, order changes, offline screens with reboot, rush and delivery tickets, an all day count, recall, pause, a hamburger menu with settings, sound, vibration, achievements, career stats, run history, and a graded shift report.
+Latest change. Version four merges Welcome to the Madness into ORDERSIM as its own mode. Pick its card on the scenario list to run the teriyaki grill, and use the hamburger menu to pause, restart, or quit back to ORDERSIM.
 
 See CHANGELOG.md for the full history.
