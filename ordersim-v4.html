@@ -101,6 +101,20 @@ button { font-family: var(--mono); color: var(--ink); }
 #madness { position: fixed; inset: 0; padding-top: 44px; z-index: 980; background: #E4EEEA; display: flex; justify-content: center; align-items: stretch; padding-bottom: env(safe-area-inset-bottom, 0px); }
 #madness canvas { display: block; width: 100%; max-width: 520px; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
 body.mad-on { background: #E4EEEA; }
+/* PANCAKES MODE */
+.c-pk::before { background: repeating-linear-gradient(45deg, #a8742f 0 6px, #f2e4c9 6px 12px); }
+#pancakes { position: fixed; inset: 0; padding: 56px 16px 16px; z-index: 980; background: #f4ede4; color: #3a2a1a; display: flex; flex-direction: column; align-items: center; overflow-y: auto; font-family: Arial, sans-serif; }
+#pancakes .pk-h { font-size: 28px; font-weight: 700; margin: 0 0 4px; }
+#pancakes .pk-stats { font-size: 16px; margin-bottom: 14px; text-align: center; }
+#pkGriddle { width: min(94vw, 480px); aspect-ratio: 1 / 1; background: #d9cfc1; border: 6px solid #8a6d4b; border-radius: 12px; display: grid; gap: 6px; padding: 8px; overflow: auto; flex-shrink: 0; }
+#pancakes .pk-slot { min-width: 36px; min-height: 36px; background: #cfc3b3; border-radius: 8px; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+#pancakes .pk-slot.bad { background: #e8a0a0; }
+#pancakes .pk-cake { width: 80%; height: 80%; min-width: 26px; min-height: 26px; border-radius: 50%; cursor: pointer; transition: background 0.3s; box-shadow: inset 0 0 0 3px rgba(0,0,0,0.05); }
+#pkPlate { margin-top: 16px; width: min(94vw, 480px); min-height: 56px; background: #fff; border: 4px dashed #8a6d4b; border-radius: 10px; display: flex; flex-wrap: wrap; align-items: center; padding: 8px; gap: 6px; flex-shrink: 0; }
+#pancakes .pk-mini { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; }
+#pkOver { display: none; margin-top: 20px; font-size: 20px; text-align: center; }
+#pkOver button { margin-top: 12px; padding: 10px 20px; font-size: 16px; cursor: pointer; }
+body.pk-on { background: #f4ede4; }
 .c-title { font-family: var(--head); font-size: 26px; letter-spacing: 1px; }
 .c-desc { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 4px; }
 .c-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 10px; }
@@ -472,6 +486,12 @@ body.mad-on { background: #E4EEEA; }
         <div class="c-tags"><span class="tag">GRILL LINE</span><span class="tag">PERFECT PULLS</span><span class="tag">COMBOS</span></div>
         <div class="c-best" id="best-madness"></div>
       </button>
+      <button class="card c-pk" id="pkCard">
+        <div class="c-title">PANCAKES</div>
+        <div class="c-desc">Work the griddle. Tap each pancake onto the plate once it browns, before it burns. Pull one too early or let one burn and it is a strike. The griddle grows over time.</div>
+        <div class="c-tags"><span class="tag">GRIDDLE</span><span class="tag">TIMING</span><span class="tag">EXPANDING BOARD</span></div>
+        <div class="c-best" id="best-pancakes"></div>
+      </button>
     </div>
 
     <div class="l-section">CAREER</div>
@@ -577,6 +597,13 @@ body.mad-on { background: #E4EEEA; }
 </div>
 
 <div id="madness" class="hidden"><canvas id="madCv" aria-label="Welcome to the Madness kitchen game"></canvas></div>
+<div id="pancakes" class="hidden">
+  <div class="pk-h">pancakes</div>
+  <div class="pk-stats">saved: <span id="pkSaved">0</span> &nbsp; strikes: <span id="pkBurnt">0</span> of <span id="pkMax">5</span> &nbsp; board level: <span id="pkLevel">1</span></div>
+  <div id="pkGriddle"></div>
+  <div id="pkPlate"></div>
+  <div id="pkOver"><div>game over</div><div id="pkFinal"></div><button id="pkAgain">play again</button></div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -831,18 +858,20 @@ function openMenu() {
   $('menuScrim').classList.remove('hidden');
   if (inGame && !state.over && !state.paused) pauseGame('menu');
   if (window.MADNESS && MADNESS.isActive()) MADNESS.menuPause();
+  if (window.PANCAKES && PANCAKES.isActive()) PANCAKES.menuPause();
 }
 function closeMenu() {
   $('menu').classList.add('hidden');
   $('menuScrim').classList.add('hidden');
   if (inGame && state.paused && state.pausedBy === 'menu') resumeGame();
   if (window.MADNESS && MADNESS.isActive()) MADNESS.menuResume();
+  if (window.PANCAKES && PANCAKES.isActive()) PANCAKES.menuResume();
 }
 $('hamBtn').addEventListener('click', () => { audio(); $('menu').classList.contains('hidden') ? openMenu() : closeMenu(); });
 $('menuScrim').addEventListener('click', closeMenu);
-$('mResume').addEventListener('click', () => { if (MADNESS.isActive()) { closeMenu(); MADNESS.resume(); return; } closeMenu(); if (inGame && state.paused) resumeGame(); });
-$('mRestart').addEventListener('click', () => { if (MADNESS.isActive()) { closeMenu(); MADNESS.restart(); return; } closeMenu(); $('gameOver').classList.add('hidden'); initGame(); });
-$('mQuit').addEventListener('click', () => { if (MADNESS.isActive()) { closeMenu(); exitMadness(); return; } closeMenu(); goToLanding(); });
+$('mResume').addEventListener('click', () => { if (window.PANCAKES && PANCAKES.isActive()) { closeMenu(); PANCAKES.resume(); return; } if (MADNESS.isActive()) { closeMenu(); MADNESS.resume(); return; } closeMenu(); if (inGame && state.paused) resumeGame(); });
+$('mRestart').addEventListener('click', () => { if (window.PANCAKES && PANCAKES.isActive()) { closeMenu(); PANCAKES.restart(); return; } if (MADNESS.isActive()) { closeMenu(); MADNESS.restart(); return; } closeMenu(); $('gameOver').classList.add('hidden'); initGame(); });
+$('mQuit').addEventListener('click', () => { if (window.PANCAKES && PANCAKES.isActive()) { closeMenu(); exitPancakes(); return; } if (MADNESS.isActive()) { closeMenu(); exitMadness(); return; } closeMenu(); goToLanding(); });
 
 function renderSettings() {
   $('setSound').textContent = SET.sound ? 'ON' : 'OFF';
@@ -867,7 +896,7 @@ function careerRows(c) {
 }
 function renderMenu() {
   const s = loadStore();
-  $('mRun').classList.toggle('hidden', !(inGame || (window.MADNESS && MADNESS.isActive())));
+  $('mRun').classList.toggle('hidden', !(inGame || (window.MADNESS && MADNESS.isActive()) || (window.PANCAKES && PANCAKES.isActive())));
   renderSettings();
   $('mCareer').innerHTML = careerRows(s.career || {}).map(r => '<div class="m-kv"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('');
   const h = s.history || [];
@@ -922,6 +951,8 @@ $('callsign').addEventListener('input', () => {
 document.querySelectorAll('.card[data-scn]').forEach(c => c.addEventListener('click', () => { audio(); startScenario(c.dataset.scn); }));
 $('madCard').addEventListener('click', () => { document.body.classList.add('mad-on'); window.MADNESS.open(); });
 function exitMadness() { document.body.classList.remove('mad-on'); window.MADNESS.close(); renderLanding(); }
+$('pkCard').addEventListener('click', () => { document.body.classList.add('pk-on'); window.PANCAKES.open(); });
+function exitPancakes() { document.body.classList.remove('pk-on'); window.PANCAKES.close(); renderLanding(); }
 
 /* VIEW SWITCHING */
 function startScenario(key) {
@@ -2625,6 +2656,193 @@ renderLanding();
     menuResume: function () { if (active && menuPaused && screen === "paused") screen = "play"; menuPaused = false; },
     resume: function () { if (active && screen === "paused") screen = "play"; menuPaused = false; },
     restart: function () { if (active) { menuPaused = false; startShift(); } }
+  };
+  refreshCard();
+})();
+</script>
+<!-- PANCAKES, merged in as its own mode -->
+<script>
+(function () {
+  "use strict";
+  var START_GRID_SIZE = 3, START_MAX_BURNT = 5, MIN_BURN_TIME = 3000, MAX_BURN_TIME = 8000;
+  var START_SPAWN_INTERVAL = 1800, SPAWN_SPEEDUP_FACTOR = 0.85, EXPAND_INTERVAL = 20000;
+  var MIN_SLOT_PX = 36, READY_RATIO = 0.4;
+
+  var gridSize, maxBurnt, spawnInterval, slots = [], saved = 0, burnt = 0;
+  var running = false, over = false, paused = false, menuPaused = false, active = false;
+  var pausedAt = 0, spawnTimer = null, tickTimer = null, expandTimer = null, expandLeft = EXPAND_INTERVAL, expandStart = 0;
+  var best = 0;
+  try { best = parseInt(localStorage.getItem("pk-best") || "0", 10) || 0; } catch (e) {}
+
+  function el(id) { return document.getElementById(id); }
+  var griddleEl = el("pkGriddle"), plateEl = el("pkPlate"), savedEl = el("pkSaved"), burntEl = el("pkBurnt");
+  var maxEl = el("pkMax"), levelEl = el("pkLevel"), overEl = el("pkOver"), finalEl = el("pkFinal");
+
+  function buildSlots() {
+    griddleEl.style.gridTemplateColumns = "repeat(" + gridSize + ", minmax(" + MIN_SLOT_PX + "px, 1fr))";
+    griddleEl.style.gridTemplateRows = "repeat(" + gridSize + ", minmax(" + MIN_SLOT_PX + "px, 1fr))";
+    griddleEl.innerHTML = "";
+    for (var i = 0; i < gridSize * gridSize; i++) {
+      var d = document.createElement("div");
+      d.className = "pk-slot";
+      griddleEl.appendChild(d);
+    }
+  }
+  function colorForAge(age, burnTime) {
+    var r = age / burnTime;
+    if (r < 0.4) return "#f2e4c9";
+    if (r < 0.7) return "#e0b566";
+    if (r < 1.0) return "#a8742f";
+    return "#3b2a1a";
+  }
+  function randomBurnTime() { return MIN_BURN_TIME + Math.random() * (MAX_BURN_TIME - MIN_BURN_TIME); }
+  function spawnPancake() {
+    if (!running) return;
+    var empty = [];
+    for (var i = 0; i < slots.length; i++) if (slots[i] === null) empty.push(i);
+    if (!empty.length) return;
+    var idx = empty[Math.floor(Math.random() * empty.length)];
+    slots[idx] = { born: Date.now(), burnTime: randomBurnTime() };
+    renderSlot(idx);
+  }
+  function renderSlot(idx) {
+    var d = griddleEl.children[idx];
+    if (!d) return;
+    var p = slots[idx];
+    if (!p) { d.innerHTML = ""; return; }
+    var c = d.firstChild;
+    if (!c) {
+      c = document.createElement("div");
+      c.className = "pk-cake";
+      c.addEventListener("pointerdown", function () { savePancake(idx); });
+      d.appendChild(c);
+    }
+    c.style.background = colorForAge(Date.now() - p.born, p.burnTime);
+  }
+  function renderAll() { for (var i = 0; i < slots.length; i++) renderSlot(i); }
+  function flashBad(idx) {
+    var d = griddleEl.children[idx];
+    if (!d) return;
+    d.classList.add("bad");
+    setTimeout(function () { d.classList.remove("bad"); }, 350);
+  }
+  function addStrike() {
+    burnt++;
+    burntEl.textContent = burnt;
+    if (burnt >= maxBurnt) { endGame(); return true; }
+    return false;
+  }
+  function savePancake(idx) {
+    if (!running) return;
+    var p = slots[idx];
+    if (!p) return;
+    var age = Date.now() - p.born, ratio = age / p.burnTime, color = colorForAge(age, p.burnTime);
+    slots[idx] = null;
+    if (griddleEl.children[idx]) griddleEl.children[idx].innerHTML = "";
+    if (ratio < READY_RATIO) { flashBad(idx); addStrike(); return; }
+    saved++;
+    savedEl.textContent = saved;
+    var mini = document.createElement("div");
+    mini.className = "pk-mini";
+    mini.style.background = color;
+    plateEl.appendChild(mini);
+  }
+  function tick() {
+    if (!running) return;
+    var now = Date.now();
+    for (var i = 0; i < slots.length; i++) {
+      var p = slots[i];
+      if (!p) continue;
+      if (now - p.born >= p.burnTime) {
+        slots[i] = null;
+        if (griddleEl.children[i]) griddleEl.children[i].innerHTML = "";
+        if (addStrike()) return;
+      } else renderSlot(i);
+    }
+  }
+  function expandBoard() {
+    if (!running) return;
+    gridSize++;
+    maxBurnt++;
+    spawnInterval = spawnInterval * SPAWN_SPEEDUP_FACTOR;
+    var ns = new Array(gridSize * gridSize).fill(null);
+    for (var i = 0; i < slots.length && i < ns.length; i++) ns[i] = slots[i];
+    slots = ns;
+    maxEl.textContent = maxBurnt;
+    levelEl.textContent = gridSize - START_GRID_SIZE + 1;
+    buildSlots();
+    renderAll();
+    clearInterval(spawnTimer);
+    spawnTimer = setInterval(spawnPancake, spawnInterval);
+    expandStart = Date.now();
+    expandLeft = EXPAND_INTERVAL;
+  }
+  function clearTimers() {
+    clearInterval(spawnTimer); clearInterval(tickTimer); clearInterval(expandTimer); clearTimeout(expandTimer);
+    spawnTimer = tickTimer = expandTimer = null;
+  }
+  function startTimers() {
+    spawnTimer = setInterval(spawnPancake, spawnInterval);
+    tickTimer = setInterval(tick, 100);
+    expandStart = Date.now();
+    expandTimer = setTimeout(function () { expandBoard(); expandTimer = setInterval(expandBoard, EXPAND_INTERVAL); }, expandLeft);
+  }
+  function endGame() {
+    running = false; over = true;
+    clearTimers();
+    overEl.style.display = "block";
+    var lvl = gridSize - START_GRID_SIZE + 1;
+    finalEl.textContent = "pancakes saved: " + saved + " board level reached: " + lvl;
+    if (saved > best) { best = saved; try { localStorage.setItem("pk-best", String(best)); } catch (e) {} }
+  }
+  function restart() {
+    clearTimers();
+    gridSize = START_GRID_SIZE; maxBurnt = START_MAX_BURNT; spawnInterval = START_SPAWN_INTERVAL;
+    slots = new Array(gridSize * gridSize).fill(null);
+    saved = 0; burnt = 0; over = false; paused = false; menuPaused = false; expandLeft = EXPAND_INTERVAL;
+    savedEl.textContent = 0; burntEl.textContent = 0; maxEl.textContent = maxBurnt; levelEl.textContent = 1;
+    plateEl.innerHTML = "";
+    overEl.style.display = "none";
+    buildSlots();
+    running = true;
+    startTimers();
+  }
+  function pause() {
+    if (!running || paused) return;
+    paused = true; running = false; pausedAt = Date.now();
+    expandLeft = Math.max(0, expandLeft - (pausedAt - expandStart));
+    clearTimers();
+  }
+  function resume() {
+    if (!paused || over) return;
+    var shift = Date.now() - pausedAt;
+    for (var i = 0; i < slots.length; i++) if (slots[i]) slots[i].born += shift;
+    paused = false; running = true;
+    startTimers();
+  }
+  el("pkAgain").addEventListener("click", restart);
+
+  function refreshCard() {
+    var c = el("best-pancakes");
+    if (c) c.textContent = best > 0 ? "BEST " + best + " SAVED" : "";
+  }
+  window.PANCAKES = {
+    isActive: function () { return active; },
+    open: function () {
+      el("pancakes").classList.remove("hidden");
+      active = true; menuPaused = false;
+      if (paused) resume(); else if (!running) restart();
+    },
+    close: function () {
+      pause();
+      active = false; menuPaused = false;
+      el("pancakes").classList.add("hidden");
+      refreshCard();
+    },
+    menuPause: function () { if (active && running) { pause(); menuPaused = true; } },
+    menuResume: function () { if (active && menuPaused) resume(); menuPaused = false; },
+    resume: function () { if (active && paused) resume(); menuPaused = false; },
+    restart: function () { if (active) restart(); }
   };
   refreshCard();
 })();
