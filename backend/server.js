@@ -2,6 +2,7 @@
 // Runs on Railway. Requires REDIS_URL. Optional ALLOWED_ORIGIN for CORS.
 
 const express = require('express');
+const helmet = require('helmet');
 const cors = require('cors');
 const Redis = require('ioredis');
 
@@ -16,6 +17,7 @@ if (!REDIS_URL) {
 
 const redis = new Redis(REDIS_URL, { maxRetriesPerRequest: 3 });
 const app = express();
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false, crossOriginOpenerPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' }, xFrameOptions: false }));
 
 app.use(cors({ origin: ALLOWED_ORIGIN }));
 app.use(express.json({ limit: '8kb' }));
